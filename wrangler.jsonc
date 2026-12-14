@@ -1,0 +1,9 @@
+{
+  "name": "128game",
+  "compatibility_date": "2025-05-01",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "single-page-application"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "name": "128game",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "밤의 생존자 128 — Cloudflare Workers용 뱀서라이크 웹 게임",
+  "scripts": {
+    "dev": "wrangler dev",
+    "dev:local": "node dev-server.mjs",
+    "build": "node -e \"console.log('Static assets in ./public are ready for Cloudflare Workers')\"",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

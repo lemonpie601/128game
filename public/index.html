@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>밤의 생존자 128 — 뱀서라이크 액션 서바이벌</title>
+  <meta name="description" content="끝없이 몰려오는 어둠의 군단을 물리치고 무기를 진화시켜 살아남는 뱀서라이크 웹 게임" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 인게임 HUD -->
+  <div id="hud" class="hidden">
+    <div class="xp-bar-wrap">
+      <div id="xpBarFill" class="xp-bar-fill"></div>
+      <span id="levelBadge" class="level-badge">LV 1</span>
+    </div>
+
+    <div class="hud-top">
+      <div class="hud-left">
+        <div class="slot-row" id="weaponSlots"></div>
+        <div class="slot-row" id="passiveSlots"></div>
+      </div>
+
+      <div class="hud-center">
+        <div id="timerDisplay" class="timer-display">00:00</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="stat-pill">💀 <span id="killDisplay">0</span></div>
+        <div class="stat-pill gold">🪙 <span id="goldDisplay">0</span></div>
+        <button id="btnCodexHud" class="icon-btn" title="무기 진화 조합표">📜</button>
+        <button id="btnMuteHud" class="icon-btn" title="사운드 켜기/끄기">🔊</button>
+        <button id="btnPauseHud" class="icon-btn" title="일시정지 (ESC)">⏸</button>
+      </div>
+    </div>
+
+    <!-- 보스 체력바 -->
+    <div id="bossBarWrap" class="boss-bar-wrap hidden">
+      <div id="bossName" class="boss-name">적월의 군주 노스페라투</div>
+      <div class="boss-bar-bg"><div id="bossBarFill" class="boss-bar-fill"></div></div>
+    </div>
+
+    <!-- 이벤트 배너 -->
+    <div id="eventBanner" class="event-banner hidden"></div>
+  </div>
+
+  <!-- 모바일 / 터치 가상 조이스틱 -->
+  <div id="joystickZone" class="joystick-zone hidden">
+    <div id="joystickBase" class="joystick-base">
+      <div id="joystickKnob" class="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- 타이틀 / 캐릭터 선택 화면 -->
+  <div id="titleScreen" class="overlay title-screen">
+    <div class="title-card">
+      <div class="title-header">
+        <div class="title-eyebrow">NIGHT SURVIVOR · 128</div>
+        <h1 class="game-title">밤의 생존자 <span>128</span></h1>
+        <p class="game-subtitle">끝없이 몰려오는 어둠의 군단을 뚫고 무기를 초월 진화시키세요</p>
+      </div>
+
+      <div class="meta-bar">
+        <div class="meta-stat">🪙 보유 골드 <strong id="titleGold">0</strong></div>
+        <div class="meta-stat">⏱️ 최고 기록 <strong id="titleBestTime">00:00</strong></div>
+        <div class="meta-stat">💀 최다 처치 <strong id="titleBestKills">0</strong></div>
+      </div>
+
+      <div class="section-label">캐릭터 선택</div>
+      <div id="charGrid" class="char-grid"></div>
+
+      <div class="title-actions">
+        <button id="btnStartGame" class="btn-primary">⚔️ 생존 시작</button>
+        <button id="btnOpenShop" class="btn-secondary">✨ 영구 강화</button>
+        <button id="btnOpenCodex" class="btn-secondary">📜 진화 조합표</button>
+      </div>
+
+      <div class="controls-hint">
+        이동: <kbd>WASD</kbd> / <kbd>방향키</kbd> / 마우스 드래그 / 터치 · 공격은 자동! · 일시정지: <kbd>ESC</kbd> · 선택: <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd>
+      </div>
+    </div>
+  </div>
+
+  <!-- 영구 업그레이드 상점 모달 -->
+  <div id="shopModal" class="overlay hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>✨ 영구 강화 상점</h2>
+        <div class="modal-gold">🪙 <span id="shopGold">0</span></div>
+      </div>
+      <p class="modal-desc">사망해도 유지되는 영구 능력치를 강화하세요.</p>
+      <div id="shopGrid" class="shop-grid"></div>
+      <div class="modal-footer">
+        <button id="btnCloseShop" class="btn-primary">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 진화 조합표 모달 -->
+  <div id="codexModal" class="overlay hidden">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <h2>📜 무기 초월 진화 조합표</h2>
+        <button id="btnCloseCodexX" class="icon-btn">✕</button>
+      </div>
+      <p class="modal-desc">무기 <strong>Lv.8</strong> + 대응 패시브 <strong>Lv.1 이상</strong>을 보유한 상태에서 엘리트 보스가 드롭하는 <strong>보물상자</strong>를 열면 초월 진화합니다!</p>
+      <div id="codexGrid" class="codex-grid"></div>
+      <div class="modal-footer">
+        <button id="btnCloseCodex" class="btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 레벨업 선택 모달 -->
+  <div id="levelUpModal" class="overlay hidden">
+    <div class="modal-card levelup-card">
+      <div class="levelup-badge">LEVEL UP!</div>
+      <h2 id="levelUpTitle">레벨 2 달성 — 능력을 선택하세요</h2>
+      <div id="choiceGrid" class="choice-grid"></div>
+      <div class="levelup-tip">키보드 <kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> 으로 빠르게 선택할 수 있습니다</div>
+    </div>
+  </div>
+
+  <!-- 보물상자 오픈 모달 -->
+  <div id="chestModal" class="overlay hidden">
+    <div class="modal-card chest-card">
+      <div class="chest-icon-big">🎁</div>
+      <h2 class="chest-title">고대의 보물상자 발견!</h2>
+      <div id="chestRewards" class="chest-rewards"></div>
+      <div id="chestGoldText" class="chest-gold"></div>
+      <button id="btnCloseChest" class="btn-primary">보상 획득하고 계속하기</button>
+    </div>
+  </div>
+
+  <!-- 일시정지 모달 -->
+  <div id="pauseModal" class="overlay hidden">
+    <div class="modal-card pause-card">
+      <h2>⏸ 일시정지</h2>
+      <div id="pauseStats" class="pause-stats"></div>
+      <div class="pause-actions">
+        <button id="btnResume" class="btn-primary">▶ 계속하기</button>
+        <button id="btnPauseCodex" class="btn-secondary">📜 진화 조합표</button>
+        <button id="btnQuitToTitle" class="btn-danger">타이틀로 돌아가기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 게임 오버 / 승리 리포트 모달 -->
+  <div id="resultModal" class="overlay hidden">
+    <div class="modal-card result-card">
+      <div id="resultBadge" class="result-badge">GAME OVER</div>
+      <h2 id="resultTitle">어둠에 삼켜졌습니다</h2>
+      <div class="result-summary">
+        <div><span>생존 시간</span><strong id="resTime">00:00</strong></div>
+        <div><span>도달 레벨</span><strong id="resLevel">1</strong></div>
+        <div><span>처치 수</span><strong id="resKills">0</strong></div>
+        <div><span>획득 골드</span><strong id="resGold" class="gold-text">+0</strong></div>
+      </div>
+      <div class="section-label">무기별 데미지 리포트</div>
+      <div id="resWeaponList" class="dps-list"></div>
+      <div class="result-actions">
+        <button id="btnEndless" class="btn-secondary hidden">♾️ 무한 모드 계속하기</button>
+        <button id="btnRetry" class="btn-primary">🔄 다시 도전</button>
+        <button id="btnBackTitle" class="btn-secondary">🏠 타이틀로</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
